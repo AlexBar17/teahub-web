@@ -1,21 +1,11 @@
 import { useEffect, useState } from 'react';
+import { getTeaList } from './api/generated/teahub';
+import type { TeaResponse } from './api/generated/models';
 import { TeaCard } from './components/TeaCard';
 import './App.css';
 
-type Tea = {
-  id: string;
-  name: string;
-  originCountry: string;
-  originRegion: string;
-  notes: string;
-};
-
-type TeaPage = {
-  content: Tea[];
-};
-
 function App() {
-  const [teas, setTeas] = useState<Tea[]>([]);
+  const [teas, setTeas] = useState<TeaResponse[]>([]);
   const [refresh, setRefresh] = useState(0);
   const [error, setError] = useState<string | null>(null);
 
@@ -24,17 +14,15 @@ function App() {
 
     async function loadTeas() {
       try {
-        const response = await fetch('/api/v1/teas', {
+        const response = await getTeaList(undefined, {
           signal: controller.signal,
         });
 
-        if (!response.ok) {
+        if (response.status < 200 || response.status >= 300) {
           throw new Error(`HTTP ${response.status}`);
         }
 
-        const data: TeaPage = await response.json();
-
-        setTeas(data.content);
+        setTeas(response.data.content);
         setError(null);
       } catch (error) {
         if (!controller.signal.aborted) {
